@@ -9,8 +9,11 @@
 # 推論エンジンのバイナリ（scripts/fetch-engine.ps1 で取得する）
 /app/engine/
 
-# テスト用ファイル（個人のファイルを含みうるので入れない）
-/testdata/
+# テスト用ファイル: 作ったデータだけを入れる。実ファイル・他者の著作物は入れない
+# （実ファイルで試すときはリポジトリの外に置き、AUTONAME_TEST_FILES で指定する）
+/testdata/real/
+/testdata/README-real.md
+/testdata/multi/scan_copy.pdf
 
 # ローカルの作業用
 /.claude/
