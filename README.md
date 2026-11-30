@@ -90,4 +90,6 @@ cargo test -p autoname-app               # アプリ
 
 ## ライセンス
 
-未定です。
+[MIT License](LICENSE)
+
+同梱の推論エンジン（llama.cpp）と、利用者が取得するモデルは、それぞれのライセンスに従います。

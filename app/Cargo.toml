@@ -1,6 +1,7 @@
 [package]
 name = "autoname-app"
 version = "0.3.0"
+license = "MIT"
 edition = "2021"
 description = "Refile Factory: フォルダを見守り、改名して振り分ける常駐アプリ"
 

@@ -5,6 +5,7 @@ members = [".", "app"]
 [package]
 name = "autoname"
 version = "0.2.0"
+license = "MIT"
 edition = "2021"
 
 # 開発用の機能（CLI・egui の試作GUI・Claude API・組み込み candle）は "dev" に分ける。

@@ -1,6 +1,7 @@
 {
   "name": "autoname-app",
   "private": true,
+  "license": "MIT",
   "version": "0.3.0",
   "scripts": {
     "fetch-engine": "pwsh -NoProfile -File scripts/fetch-engine.ps1",
