@@ -17,7 +17,6 @@
 
 # ローカルの作業用
 /.claude/
-/.cargo/
 *.key
 *.1pux
 .env
