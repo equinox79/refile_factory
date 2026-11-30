@@ -72,11 +72,29 @@ fn set_dest(core: CoreState, id: u64, dest: Option<String>) {
     core.set_dest(id, dest.map(PathBuf::from))
 }
 
+/// メイン画面を親にしたフォルダ選択（親がないと画面の後ろに隠れることがある）
+fn folder_dialog(app: &AppHandle, title: &str) -> rfd::FileDialog {
+    let d = rfd::FileDialog::new().set_title(title);
+    match app.get_webview_window("main") {
+        Some(w) => d.set_parent(&w),
+        None => d,
+    }
+}
+
+/// メイン画面を親にした「はい／いいえ」の確認。戻り値: はいを選んだか
+fn ask(app: &AppHandle, text: impl Into<String>) -> bool {
+    let mut d = rfd::MessageDialog::new().set_title("Refile Factory").set_description(text).set_buttons(rfd::MessageButtons::YesNo);
+    if let Some(w) = app.get_webview_window("main") {
+        d = d.set_parent(&w);
+    }
+    d.show() == rfd::MessageDialogResult::Yes
+}
+
 /// 振り分け先をフォルダ選択で決める
 #[tauri::command(async)]
-fn pick_dest(core: CoreState<'_>, id: u64) -> Option<String> {
+fn pick_dest(app: AppHandle, core: CoreState<'_>, id: u64) -> Option<String> {
     let start = dirs::document_dir().unwrap_or_default();
-    let dir = rfd::FileDialog::new().set_title("振り分け先フォルダを選ぶ").set_directory(start).pick_folder()?;
+    let dir = folder_dialog(&app, "振り分け先フォルダを選ぶ").set_directory(start).pick_folder()?;
     core.set_dest(id, Some(dir.clone()));
     Some(rules::dest_label(&dir))
 }
@@ -282,20 +300,15 @@ fn undo(core: CoreState<'_>, id: u64) -> Result<String, String> {
 
 /// 監視フォルダを選んで加える。今あるファイルも整理対象に加えるか尋ねる。戻り値: 通知文
 #[tauri::command(async)]
-fn add_folder(core: CoreState<'_>) -> Result<Option<String>, String> {
-    let Some(dir) = rfd::FileDialog::new().set_title("監視するフォルダを選ぶ").pick_folder() else { return Ok(None) };
+fn add_folder(app: AppHandle, core: CoreState<'_>) -> Result<Option<String>, String> {
+    let Some(dir) = folder_dialog(&app, "監視するフォルダを選ぶ").pick_folder() else { return Ok(None) };
     let n = core.add_folder(dir.clone()).map_err(err)?;
     let name = core::folder_display_name(&dir);
     if n > 0 {
-        let yes = rfd::MessageDialog::new()
-            .set_title("Refile Factory")
-            .set_description(format!(
+        if ask(&app, format!(
                 "「{}」を監視フォルダに追加しました。\n\nいまこのフォルダにあるファイル（{} 件）も整理対象に加えますか？\n「いいえ」を選ぶと、これから入るファイルだけを見守ります。",
                 name, n
-            ))
-            .set_buttons(rfd::MessageButtons::YesNo)
-            .show();
-        if yes == rfd::MessageDialogResult::Yes {
+            )) {
             let added = core.scan_folder(&dir);
             return Ok(Some(format!("「{}」を監視フォルダに追加し、{} 件を整理対象に加えました。", name, added)));
         }
@@ -304,14 +317,9 @@ fn add_folder(core: CoreState<'_>) -> Result<Option<String>, String> {
 }
 
 #[tauri::command(async)]
-fn remove_folder(core: CoreState<'_>, index: usize) -> bool {
+fn remove_folder(app: AppHandle, core: CoreState<'_>, index: usize) -> bool {
     let name = core.settings().folders.get(index).map(|f| f.name.clone()).unwrap_or_default();
-    let yes = rfd::MessageDialog::new()
-        .set_title("Refile Factory")
-        .set_description(format!("「{}」を監視フォルダから外しますか？\nフォルダの中のファイルはそのまま残ります。", name))
-        .set_buttons(rfd::MessageButtons::YesNo)
-        .show();
-    if yes == rfd::MessageDialogResult::Yes {
+    if ask(&app, format!("「{}」を監視フォルダから外しますか？\nフォルダの中のファイルはそのまま残ります。", name)) {
         core.remove_folder(index);
         true
     } else {
@@ -383,8 +391,8 @@ fn known_bases() -> Vec<(String, String, String)> {
 }
 
 #[tauri::command(async)]
-fn pick_folder() -> Option<String> {
-    rfd::FileDialog::new().set_title("フォルダを選ぶ").pick_folder().map(|p| p.display().to_string())
+fn pick_folder(app: AppHandle) -> Option<String> {
+    folder_dialog(&app, "フォルダを選ぶ").pick_folder().map(|p| p.display().to_string())
 }
 
 /// 接続テスト。止まっていれば起動して、使えるようになるまで待つ
@@ -452,15 +460,14 @@ fn cancel_download() {
 }
 
 #[tauri::command(async)]
-fn delete_model(core: CoreState<'_>, id: String) -> Result<bool, String> {
+fn delete_model(app: AppHandle, core: CoreState<'_>, id: String) -> Result<bool, String> {
     let m = models::get(&id).ok_or("知らないモデルです")?;
     let in_use = core.settings().engine != engine::OLLAMA && core.settings().local_model == id;
     let mut text = format!("{} を削除しますか？\nディスクの空きが {} 増えます。あとでまたダウンロードできます。", m.name, sys::human(m.model.size + m.mmproj.size));
     if in_use {
         text.push_str("\n\nいま使っているモデルです。削除すると、別のモデルを入れるまで解析できなくなります。");
     }
-    let yes = rfd::MessageDialog::new().set_title("Refile Factory").set_description(text).set_buttons(rfd::MessageButtons::YesNo).show();
-    if yes != rfd::MessageDialogResult::Yes {
+    if !ask(&app, text) {
         return Ok(false);
     }
     if in_use {

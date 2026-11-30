@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="32" height="32">
+  <!-- トレイ用（32px）: 細部を省き、杖と星を太くしたもの -->
+  <rect width="1024" height="1024" rx="160" fill="#b88300"/>
+  <line x1="120" y1="930" x2="800" y2="236" stroke="#5c3d00" stroke-width="64" stroke-linecap="round"/>
+  <g transform="translate(470 560) scale(1.0) translate(-515 -512)">
+    <g fill="none" stroke="#fff" stroke-width="110">
+      <path d="M236 770 V300 H360 A110 110 0 0 1 360 520 H236"/>
+      <path d="M660 770 V300 H840"/>
+      <path d="M660 515 H806"/>
+    </g>
+    <path d="M340 505 H460 L576 770 H456 Z" fill="#fff"/>
+  </g>
+  <path d="M850 40 Q866 160 990 176 Q866 192 850 312 Q834 192 710 176 Q834 160 850 40 Z" fill="#5c3d00"/>
+</svg>
