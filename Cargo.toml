@@ -1,0 +1,87 @@
+[workspace]
+# app = 常駐アプリ（Tauri）。中核（このクレート）をライブラリとして使う
+members = [".", "app"]
+
+[package]
+name = "autoname"
+version = "0.2.0"
+edition = "2021"
+
+# 開発用の機能（CLI・egui の試作GUI・Claude API・組み込み candle）は "dev" に分ける。
+# 配布する常駐アプリ（app/）は default-features = false で使い、これらを含めない
+[features]
+default = ["dev"]
+dev = ["dep:clap", "dep:comfy-table", "dep:tokenizers", "dep:keyring", "dep:eframe", "dep:egui_extras", "dep:rfd", "dep:hf-hub", "dep:candle-core", "dep:candle-transformers"]
+
+[[bin]]
+name = "autoname"
+path = "src/main.rs"
+required-features = ["dev"]
+
+[[bin]]
+name = "autoname-gui"
+path = "src/bin/autoname-gui.rs"
+required-features = ["dev"]
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"], optional = true }
+anyhow = "1.0"
+tokenizers = { version = "0.20", optional = true }
+pdf-extract = "0.7"
+scraper = "0.20"
+pulldown-cmark = "0.12"
+encoding_rs = "0.8"
+unicode-normalization = "0.1"
+glob = "0.3"
+comfy-table = { version = "7", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", features = ["json"] }
+base64 = "0.22"
+
+# Office 文書（docx / xlsx / pptx は zip 内の XML）
+zip = { version = "2", default-features = false, features = ["deflate"] }
+quick-xml = "0.36"
+
+# ドキュメント・ピクチャ等の既知フォルダの場所（OneDrive へのリダイレクトにも対応）
+dirs = "5"
+
+# APIキーの保管（Windows 資格情報マネージャー）
+keyring = { version = "3", features = ["windows-native"], optional = true }
+
+# 写真のEXIF（撮影日・GPS）と、オフラインの地名逆引き（外部サービスには送信しない）
+kamadak-exif = "0.6"
+reverse_geocoder = "4"
+
+# GUI (autoname-gui)
+eframe = { version = "0.29", default-features = false, features = ["default_fonts", "glow"], optional = true }
+egui_extras = { version = "0.29", optional = true }
+rfd = { version = "0.15", optional = true }
+
+# Hugging Face Hub（初回モデル取得用）
+hf-hub = { version = "0.4", optional = true }
+
+# Candle (Pure Rust GGUF推論)
+# 注意: Cargo.lock で half を 2.4.1 に固定している（新しい half だと candle-core 0.7 がビルドできない）
+candle-core = { version = "0.7", optional = true }
+candle-transformers = { version = "0.7", optional = true }
+
+# 形式を中身で見分ける（Google Magika。2.0 は ONNX Runtime なしで Rust だけで動く。rc なので版を固定）
+magika = "=2.0.0-rc.0"
+# magika の推論部（tract）は 0.23.11 で互換が崩れたので、magika が想定する 0.23.9 に固定する
+tract-core = "=0.23.9"
+tract-data = "=0.23.9"
+tract-gpu = "=0.23.9"
+tract-linalg = "=0.23.9"
+tract-nnef = "=0.23.9"
+tract-pulse-opl = "=0.23.9"
+tract-transformers = "=0.23.9"
+resvg = { version = "0.45.1", default-features = false }
+
+# Windows 標準のPDFレンダリング + OCR（スキャンPDF/画像用）
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = ["Data_Pdf", "Foundation", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage", "Storage_FileProperties", "Storage_Streams", "UI", "Win32_Security", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_Storage_IndexServer", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_WinRT", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+
+
+

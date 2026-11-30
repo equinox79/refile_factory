@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Refile Factory</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <div class="splitter side" data-split="side" title="ドラッグで幅を変えます（ダブルクリックで元の幅）"></div>
+      <aside class="sidebar">
+        <div>
+          <div class="pane-head"><span>表示</span></div>
+          <nav class="nav" aria-label="画面切り替え">
+            <button type="button" data-view="queue" class="active">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+              整理対象
+              <span class="f-new" id="navQueueFresh" hidden></span>
+              <span class="count" id="navQueueCount">0</span>
+            </button>
+            <button type="button" data-view="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 9h6M8 12.5h4"/></svg>
+              全文検索
+            </button>
+            <button type="button" data-view="rules">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M12 11v6m0 0 2.5-2.5M12 17l-2.5-2.5"/></svg>
+              整理ルール
+              <span class="count" id="navRuleCount">0</span>
+            </button>
+            <button type="button" data-view="history">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 3"/></svg>
+              履歴・元に戻す
+            </button>
+            <button type="button" data-view="settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.36.95A7 7 0 0 0 14.1 5.1L13.7 2.6h-3.4l-.4 2.5a7 7 0 0 0-2.4 1.44l-2.36-.95-2 3.46 2 1.55a7 7 0 0 0 0 2.8l-2 1.55 2 3.46 2.36-.95a7 7 0 0 0 2.4 1.44l.4 2.5h3.4l.4-2.5a7 7 0 0 0 2.4-1.44l2.36.95 2-3.46-2-1.55c.1-.45.14-.92.14-1.4Z"/></svg>
+              設定
+            </button>
+          </nav>
+        </div>
+
+        <div class="folders-wrap">
+          <div class="pane-head"><span class="ph-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>監視フォルダ</span><button type="button" class="mini-btn" id="addFolderBtn">＋ 追加</button></div>
+          <ul class="folders" id="folderList"></ul>
+          <div class="pane-head" style="margin-top:12px;"><span class="ph-label dest"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 2.5 13.9 8.6 20 10.5l-6.1 1.9L12 18.5l-1.9-6.1L4 10.5l6.1-1.9L12 2.5ZM19 15.2l.85 2.65L22.5 18.7l-2.65.85L19 22.2l-.85-2.65-2.65-.85 2.65-.85L19 15.2ZM5 15l.7 2.05L7.75 17.75l-2.05.7L5 20.5l-.7-2.05-2.05-.7 2.05-.7L5 15Z"/></svg>整理先フォルダ</span><button type="button" class="mini-btn" id="destSettingsBtn" title="整理先フォルダの設定を開く（設定画面の「自動整理」へ）">設定</button></div>
+          <ul class="folders" id="destList"></ul>
+        </div>
+
+        <details class="engine" id="engineDetails">
+          <summary aria-label="ローカルエンジンの詳細を開く">
+            <span class="engine-title">ローカルエンジン</span>
+            <span class="engine-brief wait" id="engineBrief"><span class="dot" aria-hidden="true"></span><span id="engineBriefText">確認中</span></span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <dl>
+            <dt id="engineBackend">Ollama</dt><dd id="engineConn">確認中</dd>
+            <dt>モデル</dt><dd id="engineModel">—</dd>
+            <dt>OCR</dt><dd id="engineOcr">日本語</dd>
+            <dt>外部送信</dt><dd>なし</dd>
+          </dl>
+          <p class="engine-msg" id="engineMsg" hidden></p>
+        </details>
+      </aside>
+
+      <div class="main">
+        <!-- ===== 整理対象 ===== -->
+        <section class="view" id="view-queue">
+          <div class="pathbar">
+            <div class="crumbs" aria-label="現在の場所">
+              <span>PC</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 5 7 7-7 7"/></svg>
+              <b id="crumbFolder">整理対象</b>
+              <span class="live"><span class="live-dot" id="liveDot"></span><span id="watchState">監視中</span><button type="button" class="live-pause" id="pauseBtn">一時停止</button></span>
+            </div>
+            <label class="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" id="searchInput" placeholder="ファイル名で検索" aria-label="ファイル名で検索" />
+            </label>
+          </div>
+
+          <div class="filters" role="group" aria-label="一覧の絞り込み">
+            <span class="f-label">表示:</span>
+            <button type="button" class="chip active" data-filter="all">すべて</button>
+            <button type="button" class="chip" data-filter="review">要確認</button>
+            <button type="button" class="chip" data-filter="high">確度が高い</button>
+            <button type="button" class="chip" data-filter="hold">保持（元のまま）</button>
+            <div class="filters-actions">
+              <button type="button" class="cmd-btn" id="reanalyzeBtn" title="表示中のファイルを、今の設定とルールでもう一度解析します（手直しした名前・移動先のものは除きます）">解析し直す</button>
+              <button type="button" class="cmd-btn" id="clearBtn">選択をクリア</button>
+              <button type="button" class="cmd-btn danger" id="trashBtn" title="チェックしたファイルをごみ箱へ送ります">削除</button>
+              <button type="button" class="cmd-btn apply" id="applyBtn" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+                <span id="applyLabel">適用</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="setup-banner" id="setupBanner" hidden>
+            <div class="sb-text"><b id="setupTitle">はじめに、読み取り用のモデルを入れてください</b><span id="setupSub"></span></div>
+            <div class="sb-prog" id="setupProg" hidden><div class="bar"><i id="setupBar"></i></div><span id="setupProgText"></span></div>
+            <button type="button" class="btn primary small" id="setupBtn">ダウンロード</button>
+            <button type="button" class="btn small" id="setupMore">選ぶ…</button>
+          </div>
+
+          <div class="tidy-banner" id="tidyBanner" hidden>
+            <span class="tb-text" id="tidyText"></span>
+            <button type="button" class="btn small" id="tidyBtn">確認して削除…</button>
+          </div>
+
+          <div class="browser">
+            <div class="listwrap">
+              <div class="filehead" aria-hidden="true">
+                <span></span>
+                <span class="sort">名前<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 14 6-6 6 6"/></svg><i class="col-grip" data-col="1"></i></span>
+                <span class="col-read">読み取り内容<i class="col-grip" data-col="2"></i></span>
+                <span class="col-new">提案名</span>
+                <span class="col-dest">振り分け先フォルダ<i class="col-grip" data-col="4"></i></span>
+                <span>確度<i class="col-grip" data-col="5"></i></span>
+                <span class="r">サイズ<i class="col-grip" data-col="6"></i></span>
+                <span class="col-kind">種類</span>
+              </div>
+              <div class="filelist" id="queueList" role="list" aria-label="整理対象のファイル一覧"></div>
+            </div>
+            <aside class="detail" id="detailPanel" aria-label="選択中ファイルのプレビューと詳細"></aside>
+            <div class="splitter detail-split" data-split="detail" title="ドラッグで幅を変えます（ダブルクリックで元の幅）"></div>
+          </div>
+
+          <div class="statusbar">
+            <span><b id="sbSuggest">0</b> 件の提案</span>
+            <span>·</span>
+            <span><b id="sbChecked">0</b> 件を選択中</span>
+            <span>·</span>
+            <span>うち <b id="sbMove">0</b> 件はフォルダ移動あり</span>
+            <span>·</span>
+            <span><b id="sbHold">0</b> 件は元のまま保持</span>
+            <span>·</span>
+            <span>今日の改名 <b id="sbDone">0</b> 件</span>
+            <div class="sb-right">
+              <span>監視フォルダ <b id="sbFolders">0</b></span>
+              <span>空き容量 <span id="sbFree">—</span></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 全文検索 ===== -->
+        <section class="view" id="view-search" hidden>
+          <div class="ft-head">
+            <label class="search ft-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" id="ftInput" placeholder="ファイルの中身や名前で検索" aria-label="ファイルの中身や名前で検索" autocomplete="off" />
+            </label>
+            <span class="ft-status" id="ftStatus"></span>
+          </div>
+          <p class="ft-hint" id="ftHint">監視フォルダ（サブフォルダも含む）の文書・PDF・画像の文字・圧縮ファイルの中のファイル名を探します。空白で区切ると、すべての言葉を含むものを探します。カタカナとひらがな、大文字と小文字の違いは気にしません。</p>
+          <div class="ft-list" id="ftList" role="list" aria-label="検索結果"></div>
+        </section>
+
+        <!-- ===== 整理ルール ===== -->
+        <section class="view" id="view-rules" hidden>
+          <div class="padview">
+            <h2>整理ルール</h2>
+            <p class="pad-sub">読み取った内容が条件に合うと、ファイルは改名と同時に移動先フォルダへ振り分けられます。上から順に判定し、最初に一致したルールが適用されます。どのルールにも合わないファイルは移動しません。</p>
+            <div class="proposals" id="proposals" hidden></div>
+            <div class="rule-list" id="ruleList"></div>
+            <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="btn small" id="addRuleBtn">＋ ルールを追加</button>
+              <span style="font-size:12px; color:var(--muted);">移動先フォルダが無い場合は自動で作成されます。移動も履歴に残り、元に戻せます。行をダブルクリックすると編集できます。</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 履歴・元に戻す ===== -->
+        <section class="view" id="view-history" hidden>
+          <div class="padview">
+            <h2>履歴・元に戻す</h2>
+            <p class="pad-sub">改名とスキップの記録です。改名はいつでも元の名前に戻せます。</p>
+            <div class="hist-list" id="histList"></div>
+          </div>
+        </section>
+
+        <!-- ===== 設定 ===== -->
+        <section class="view" id="view-settings" hidden>
+          <div class="padview">
+            <h2>設定</h2>
+            <p class="pad-sub">命名ルールと監視の動作を設定します。変更はすぐに反映されます。</p>
+            <div class="set-grid">
+              <div class="set-card">
+                <h3>命名ルール</h3>
+                <p class="set-desc">提案名の組み立て方です。読み取れた要素だけが使われ、無い要素は省略されます。</p>
+                <div class="toggle-row">
+                  <span>日付プレフィックス<span class="t-sub">提案名に日付（YYYY-MM-DD）を付けます</span></span>
+                  <label class="switch lg"><input type="checkbox" data-setting="datePrefix" /><span class="track"></span></label>
+                </div>
+                <div class="field" style="margin-top:12px;">
+                  <label for="templateSel">形式</label>
+                  <select id="templateSel"></select>
+                </div>
+                <div class="template-preview" id="templatePreview"></div>
+                <div class="field" style="margin-top:12px;">
+                  <label for="thresholdRange">自動でチェックを付ける確度</label>
+                  <div class="range-row">
+                    <input type="range" id="thresholdRange" min="50" max="95" step="1" value="70" />
+                    <span class="range-val"><span id="thresholdVal">70</span>%以上</span>
+                  </div>
+                </div>
+                <p class="set-desc" style="margin:0;">確度がこれ未満のものは「中・低」として一覧に残り、自動ではチェックされません。内容を確認してから改名する運用を想定しています。</p>
+              </div>
+
+              <div class="set-card">
+                <h3>監視と動作</h3>
+                <p class="set-desc">常駐と検出の動作です。</p>
+                <div class="toggle-row">
+                  <span>Windows起動時に常駐<span class="t-sub">トレイアイコンからいつでも開けます</span></span>
+                  <label class="switch lg"><input type="checkbox" data-setting="resident" /><span class="track"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <span>新しいファイルを自動で解析<span class="t-sub">改名の実行は常に確認後です</span></span>
+                  <label class="switch lg"><input type="checkbox" data-setting="autoAnalyze" /><span class="track"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <span>サブフォルダも監視<span class="t-sub">監視フォルダ配下すべてが対象になります</span></span>
+                  <label class="switch lg"><input type="checkbox" data-setting="subfolders" /><span class="track"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <span>ダウンロード中のファイルは待つ<span class="t-sub">.crdownload / .part が消え、書き込みが終わってから解析します</span></span>
+                  <label class="switch lg"><input type="checkbox" data-setting="waitDownload" /><span class="track"></span></label>
+                </div>
+              </div>
+
+              <div class="set-card" id="autoSortCard" tabindex="-1">
+                <h3>自動整理（フォルダ振り分け）</h3>
+                <p class="set-desc">改名とあわせて、ルールに一致したファイルを整理先フォルダへ移動します。条件と移動先は「整理ルール」画面で編集します。</p>
+                <div class="toggle-row">
+                  <span>フォルダへ自動整理<span class="t-sub">ONのとき、適用で改名と同時に整理先フォルダへ移動します</span></span>
+                  <label class="switch lg"><input type="checkbox" data-setting="autoSort" /><span class="track"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <span>移動先フォルダを自動で作成<span class="t-sub">「ドキュメント › 健康・医療」のようなサブフォルダを作ります</span></span>
+                  <label class="switch lg"><input type="checkbox" data-setting="autoMkdir" /><span class="track"></span></label>
+                </div>
+                <div class="toggle-row disabled">
+                  <span>同名ファイルがある場合は連番を付ける<span class="t-sub">上書きはしません（例：_2, _3）。安全のため常にONです</span></span>
+                  <label class="switch lg"><input type="checkbox" checked disabled /><span class="track"></span></label>
+                </div>
+                <button type="button" class="btn small" id="openRulesBtn" style="margin-top:10px;">整理ルールを開く</button>
+              </div>
+
+              <div class="set-card">
+                <h3>ローカルエンジン</h3>
+                <p class="set-desc">推論はすべてこのPCの中で完結します。ファイルの内容は外部に送信しません。</p>
+                <div class="field">
+                  <label for="engineSel">推論エンジン</label>
+                  <select id="engineSel">
+                    <option value="builtin">内蔵エンジン（おすすめ）</option>
+                    <option value="ollama">Ollama（すでに使っている人向け）</option>
+                  </select>
+                </div>
+                <div id="builtinBox">
+                  <div class="field">
+                    <label>モデル<span class="gpu-line" id="gpuLine"></span></label>
+                    <div class="model-list" id="modelList"></div>
+                  </div>
+                </div>
+                <div class="field" id="ollamaBox" hidden>
+                  <label for="modelSel">LLMモデル（Ollama）</label>
+                  <select id="modelSel"></select>
+                </div>
+                <div class="field">
+                  <label for="ocrSel">OCR言語</label>
+                  <select id="ocrSel">
+                    <option value="ja">日本語（英数字も読めます）</option>
+                    <option value="en">英語</option>
+                    <option value="auto">Windowsの言語設定に合わせる</option>
+                  </select>
+                </div>
+                <button type="button" class="btn small" id="testConnBtn">接続テスト</button>
+                <span class="conn-result" id="testConnResult"></span>
+              </div>
+
+              <div class="set-card">
+                <h3>対象外にするもの</h3>
+                <p class="set-desc">手を付けないファイルの条件です。</p>
+                <div class="toggle-row disabled">
+                  <span>隠しファイル・システムファイル<span class="t-sub">Thumbs.db やクラウド上にだけあるファイルは常に対象外です</span></span>
+                  <label class="switch lg"><input type="checkbox" checked disabled /><span class="track"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <span>すでに規則どおりの名前<span class="t-sub">「日付_発行元_種別」の形は提案しません</span></span>
+                  <label class="switch lg"><input type="checkbox" data-setting="skipConforming" /><span class="track"></span></label>
+                </div>
+                <div class="toggle-row">
+                  <span>サイズ上限を超えるファイル<span class="t-sub">既定は 200MB まで</span></span>
+                  <label class="switch lg"><input type="checkbox" data-setting="sizeLimit" /><span class="track"></span></label>
+                </div>
+              </div>
+
+              <div class="set-card">
+                <h3>解析ログ</h3>
+                <p class="set-desc">判定できなかったファイルの理由や、モデルの出力を後から調べるための記録です。この PC の中だけに保存し、外部には送りません。</p>
+                <div class="toggle-row">
+                  <span>解析ログを残す<span class="t-sub">読み取った本文の冒頭・モデルの出力・確度の理由・適用した名前を記録します</span></span>
+                  <label class="switch lg"><input type="checkbox" data-setting="analysisLog" /><span class="track"></span></label>
+                </div>
+                <div class="set-row-btns">
+                  <button type="button" class="btn small" id="openLogsBtn">ログのフォルダを開く</button>
+                  <span class="conn-result" id="logSummary"></span>
+                </div>
+                <p class="about" id="aboutLine"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div id="overlay"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

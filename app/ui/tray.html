@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Refile Factory</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      html, body { height: 100%; overflow: hidden; }
+      body { background: var(--surface); }
+      .tray { border: 1px solid var(--line); border-radius: 8px; box-shadow: none; height: 100%; display: flex; flex-direction: column; }
+      .tray-rows { flex: 1; }
+      .tray-actions .btn { flex: 1; }
+      .tray-head .t-state.paused { color: var(--amber); }
+    </style>
+  </head>
+  <body>
+    <div class="tray" aria-label="Refile Factory の状態">
+      <div class="tray-head">
+        <span class="app-mark">R</span>
+        <b>Refile Factory</b>
+        <span class="t-state" id="trayStateBox"><span class="dot" id="trayDot"></span><span id="trayState">監視中</span></span>
+      </div>
+      <div class="tray-rows">
+        <div><span>未処理の提案</span><b><span id="trayPending">0</span>件</b></div>
+        <div><span>フォルダ移動予定</span><b><span id="trayMove">0</span>件</b></div>
+        <div><span>監視フォルダ</span><b><span id="trayFolders">0</span>件</b></div>
+        <div><span>今日の改名</span><b><span id="trayDone">0</span>件</b></div>
+      </div>
+      <div class="tray-actions">
+        <button type="button" class="btn small" id="trayPauseBtn">一時停止</button>
+        <button type="button" class="btn small primary" id="trayOpenBtn">整理対象を開く</button>
+      </div>
+    </div>
+    <script src="tray.js"></script>
+  </body>
+</html>

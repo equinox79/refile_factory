@@ -1,0 +1,20 @@
+# ビルド結果
+/target/
+/app/target/
+
+# Tauri / npm
+/app/node_modules/
+/app/gen/
+
+# 推論エンジンのバイナリ（scripts/fetch-engine.ps1 で取得する）
+/app/engine/
+
+# テスト用ファイル（個人のファイルを含みうるので入れない）
+/testdata/
+
+# ローカルの作業用
+/.claude/
+/.cargo/
+*.key
+*.1pux
+.env

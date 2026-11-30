@@ -1,0 +1,13 @@
+{
+  "name": "autoname-app",
+  "private": true,
+  "version": "0.3.0",
+  "scripts": {
+    "fetch-engine": "pwsh -NoProfile -File scripts/fetch-engine.ps1",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}
